@@ -31,7 +31,7 @@ services:
     ports:
       - "5000:5000"
     environment:
-      - MONGO_URI=mongodb://mongodb:27017/navigationDB
+      - MONGO_URI=mongodb://Admin:Navigationsystem12@ac-fanr2c7-shard-00-00.ypsei3o.mongodb.net:27017,ac-fanr2c7-shard-00-01.ypsei3o.mongodb.net:27017,ac-fanr2c7-shard-00-02.ypsei3o.mongodb.net:27017/?ssl=true&replicaSet=atlas-avup45-shard-0&authSource=admin&appName=Cluster0
       - JWT_SECRET=ins_secure_2026_!9dF3@7sKpL2xQ8mT4vY1bR6eZ0cW5hN
       - PORT=5000
       - FRONTEND_URL=http://localhost:3000
