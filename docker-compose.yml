@@ -1,12 +1,31 @@
 # ============================================================
-# docker-compose.yml
+# docker-compose.yml — with Nginx + SSL/TLS
 # ============================================================
 # Works on:
-#   - Your laptop       →  http://localhost
-#   - DRDO intranet     →  http://<server-ip>  (no config change needed)
+#   - Your laptop       →  https://localhost  (self-signed cert)
+#   - DRDO intranet     →  https://<server-ip>
+#   - Public domain     →  https://your.domain.com (Let's Encrypt)
 #
-# To run:
-#   docker-compose up --build -d
+# SETUP STEPS:
+#   1. Generate or obtain SSL certificates:
+#
+#      Self-signed (intranet/dev):
+#        mkdir -p ./ssl
+#        openssl req -x509 -nodes -days 3650 -newkey rsa:2048 \
+#          -keyout ./ssl/privkey.pem -out ./ssl/fullchain.pem \
+#          -subj "/CN=<your-server-ip-or-domain>"
+#
+#      Let's Encrypt (public domain):
+#        Copy /etc/letsencrypt/live/<domain>/{fullchain,privkey}.pem
+#        into ./ssl/
+#
+#   2. Edit ./backend/.env.docker — set JWT_SECRET, FRONTEND_URL,
+#      and SUPERADMIN_PASSWORD.
+#
+#   3. Run:
+#        docker-compose up --build -d
+#
+#   4. Access at https://<server-ip> or https://your.domain.com
 #
 # To stop:
 #   docker-compose down
@@ -46,23 +65,7 @@ services:
     container_name: ins-backend
     restart: unless-stopped
     env_file:
-      - ./backend/.env.docker         # ← uses .env.docker, not .env
-    environment:
-      - NODE_ENV=production
-      - PORT=5000
-      - MONGO_URI=mongodb://ins-mongodb:27017/ins_db
-      - ML_SERVICE_URL=http://ins-ml-service:8000
-      - UPLOAD_ROOT=/app/uploads
-      - JWT_SECRET=nav_ins_jwt_secret_drdo_min32chars_ok
-      - FRONTEND_URL=http://localhost:3000
-      - SUPERADMIN_USERNAME=superadmin
-      - SUPERADMIN_EMAIL=superadmin@rci.drdo.in
-      - SUPERADMIN_PASSWORD=SuperSecure@2026
-      - SUPERADMIN_MOBILE=9000000000
-      # Upload limits for large scientist batches
-      - MAX_FILE_SIZE_MB=50
-      - MAX_TOTAL_UPLOAD_MB=500
-      - MAX_FILES_PER_BATCH=100000
+      - ./backend/.env.docker         # ← ALL config lives in .env.docker
     volumes:
       - ins-uploads:/app/uploads      # named volume — persists forever
     depends_on:
@@ -83,8 +86,12 @@ services:
     container_name: ins-frontend
     restart: unless-stopped
     ports:
-      - "3000:80"
-                     # Works on localhost AND any intranet IP automatically
+      - "80:80"     # HTTP  → redirects to HTTPS
+      - "443:443"   # HTTPS → React app + API proxy
+    volumes:
+      # SSL certificates — create ./ssl/ directory and place certs here
+      # See SETUP STEPS at the top of this file
+      - ./ssl:/etc/nginx/ssl:ro
     depends_on:
       - backend
       - ml-service
