@@ -1,31 +1,12 @@
 # ============================================================
-# docker-compose.yml — with Nginx + SSL/TLS
+# docker-compose.yml
 # ============================================================
 # Works on:
-#   - Your laptop       →  https://localhost  (self-signed cert)
-#   - DRDO intranet     →  https://<server-ip>
-#   - Public domain     →  https://your.domain.com (Let's Encrypt)
+#   - Your laptop       →  http://localhost
+#   - DRDO intranet     →  http://<server-ip>  (no config change needed)
 #
-# SETUP STEPS:
-#   1. Generate or obtain SSL certificates:
-#
-#      Self-signed (intranet/dev):
-#        mkdir -p ./ssl
-#        openssl req -x509 -nodes -days 3650 -newkey rsa:2048 \
-#          -keyout ./ssl/privkey.pem -out ./ssl/fullchain.pem \
-#          -subj "/CN=<your-server-ip-or-domain>"
-#
-#      Let's Encrypt (public domain):
-#        Copy /etc/letsencrypt/live/<domain>/{fullchain,privkey}.pem
-#        into ./ssl/
-#
-#   2. Edit ./backend/.env.docker — set JWT_SECRET, FRONTEND_URL,
-#      and SUPERADMIN_PASSWORD.
-#
-#   3. Run:
-#        docker-compose up --build -d
-#
-#   4. Access at https://<server-ip> or https://your.domain.com
+# To run:
+#   docker-compose up --build -d
 #
 # To stop:
 #   docker-compose down
@@ -65,7 +46,13 @@ services:
     container_name: ins-backend
     restart: unless-stopped
     env_file:
-      - ./backend/.env.docker         # ← ALL config lives in .env.docker
+      - ./backend/.env.docker         # ← uses .env.docker, not .env
+    environment:
+      -.env
+      # Upload limits for large scientist batches
+      - MAX_FILE_SIZE_MB=50
+      - MAX_TOTAL_UPLOAD_MB=500
+      - MAX_FILES_PER_BATCH=100000
     volumes:
       - ins-uploads:/app/uploads      # named volume — persists forever
     depends_on:
@@ -86,12 +73,8 @@ services:
     container_name: ins-frontend
     restart: unless-stopped
     ports:
-      - "80:80"     # HTTP  → redirects to HTTPS
-      - "443:443"   # HTTPS → React app + API proxy
-    volumes:
-      # SSL certificates — create ./ssl/ directory and place certs here
-      # See SETUP STEPS at the top of this file
-      - ./ssl:/etc/nginx/ssl:ro
+      - "3000:80"
+                     # Works on localhost AND any intranet IP automatically
     depends_on:
       - backend
       - ml-service
