@@ -10,7 +10,6 @@ pnpm-debug.log*
 # 🔹 Build folders
 
 dist/
-build/
 .next/
 out/
 
