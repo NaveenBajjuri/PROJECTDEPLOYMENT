@@ -3,31 +3,6 @@
 // ============================================================
 const mongoose = require("mongoose");
 
-const dcdcReadingSchema = new mongoose.Schema(
-  {
-    testPoint: { type: Number, required: true },
-    vin: { type: Number, default: null },
-    vout: { type: Number, default: null },
-    iin: { type: Number, default: null },
-    iout: { type: Number, default: null },
-    efficiency: { type: Number, default: null },
-    temp: { type: Number, default: null },
-    ripple: { type: Number, default: null },
-    load: { type: Number, default: null },
-    freq: { type: Number, default: null },
-    errCount: { type: Number, default: null },
-  },
-  { _id: false }
-);
-
-const dcdcSetSchema = new mongoose.Schema(
-  {
-    setName: { type: String, required: true },
-    readings: [dcdcReadingSchema],
-  },
-  { _id: false }
-);
-
 const dcdcSchema = new mongoose.Schema(
   {
     serialNumber: { type: String, required: true, unique: true, trim: true },
