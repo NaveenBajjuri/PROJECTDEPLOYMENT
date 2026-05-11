@@ -13,7 +13,6 @@ const dcdcSchema = new mongoose.Schema(
     plugConnected: { type: Boolean, default: false },
     scenario: { type: String, default: "" },
     manufacturerName: { type: String, default: "" },
-    sets: [dcdcSetSchema],
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
   },
   { timestamps: true }
