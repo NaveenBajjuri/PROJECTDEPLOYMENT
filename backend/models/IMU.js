@@ -12,7 +12,6 @@ const imuSchema = new mongoose.Schema(
     qty: { type: Number, default: 1 },
     scenario: { type: String, default: "" },
     manufacturerName: { type: String, default: "" },
-    sets: [imuSetSchema],
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
   },
   { timestamps: true }
