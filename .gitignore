@@ -1,0 +1,23 @@
+# ============================================================
+# .gitignore (project root)
+# ============================================================
+
+# SSL private keys and certificates — NEVER commit these
+ssl/certs/
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+
+# Docker override files
+docker-compose.override.yml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+*.code-workspace
+.vscode/
+.idea/

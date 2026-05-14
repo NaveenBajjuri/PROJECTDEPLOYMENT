@@ -1,0 +1,100 @@
+# ============================================================
+# docker-compose.yml
+# ============================================================
+# Works on:
+#   - Your laptop       →  http://localhost
+#   - DRDO intranet     →  http://<server-ip>  (no config change needed)
+#
+# To run:
+#   docker-compose up --build -d
+#
+# To stop:
+#   docker-compose down
+#
+# To wipe uploads volume (DESTRUCTIVE):
+#   docker-compose down -v
+# ============================================================
+
+version: "3.9"
+
+services:
+
+  mongodb:
+    image: mongo:7
+    container_name: ins-mongodb
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - ins-network
+    # NOT exposed to host — only backend can reach it via container name
+
+  ml-service:
+    build:
+      context: ./ml-service
+    container_name: ins-ml-service
+    restart: unless-stopped
+    volumes:
+      - ins-uploads:/app/uploads:ro   # read-only — ML reads files directly
+    networks:
+      - ins-network
+    # NOT exposed to host — nginx proxies /ml/ to it
+
+  backend:
+    build:
+      context: ./backend
+    container_name: ins-backend
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env.docker         # ← uses .env.docker, not .env
+    environment:
+      - NODE_ENV=production
+      - PORT=5000
+      - MONGO_URI=mongodb://ins-mongodb:27017/ins_db
+      - ML_SERVICE_URL=http://ins-ml-service:8000
+      - UPLOAD_ROOT=/app/uploads
+      - JWT_SECRET=nav_ins_jwt_secret_drdo_min32chars_ok
+      - FRONTEND_URL=http://localhost:3000
+      - SUPERADMIN_USERNAME=superadmin
+      - SUPERADMIN_EMAIL=superadmin@rci.drdo.in
+      - SUPERADMIN_PASSWORD=SuperSecure@2026
+      - SUPERADMIN_MOBILE=9000000000
+      # Upload limits for large scientist batches
+      - MAX_FILE_SIZE_MB=50
+      - MAX_TOTAL_UPLOAD_MB=500
+      - MAX_FILES_PER_BATCH=100000
+    volumes:
+      - ins-uploads:/app/uploads      # named volume — persists forever
+    depends_on:
+      - mongodb
+      - ml-service
+    networks:
+      - ins-network
+    # NOT exposed to host — nginx proxies /api/ to it
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:5000/health"]
+      interval: 30s
+      timeout:  10s
+      retries:  3
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: ins-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+                     # Works on localhost AND any intranet IP automatically
+    depends_on:
+      - backend
+      - ml-service
+    networks:
+      - ins-network
+
+volumes:
+  mongo-data:
+  ins-uploads:     # calibration files — persists across restarts
+
+networks:
+  ins-network:
+    driver: bridge
